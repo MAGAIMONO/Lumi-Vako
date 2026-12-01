@@ -1604,6 +1604,7 @@
     <script type="module">
         import * as THREE from 'three';
         import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         import { TransformControls } from 'three/addons/controls/TransformControls.js';
         import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -2207,9 +2208,15 @@
             }
         }
 
+        function createGLTFLoader() {
+            const loader = new GLTFLoader();
+            loader.setMeshoptDecoder(MeshoptDecoder);
+            return loader;
+        }
+
         document.getElementById('file-input').addEventListener('change', (e) => {
             Array.from(e.target.files).forEach(f => {
-                new GLTFLoader().load(URL.createObjectURL(f), (g) => {
+                createGLTFLoader().load(URL.createObjectURL(f), (g) => {
                     const m = g.scene; const b = new THREE.Box3().setFromObject(m);
                     const s = 4.0 / Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z);
                     m.scale.set(s, s, s);
@@ -2232,7 +2239,7 @@
         // --- VRM Character Loading ---
         document.getElementById('vrm-file-input').addEventListener('change', (e) => {
             Array.from(e.target.files).forEach(f => {
-                const loader = new GLTFLoader();
+                const loader = createGLTFLoader();
                 // VRMプラグインを登録
                 loader.register((parser) => new VRMLoaderPlugin(parser));
 
@@ -2987,7 +2994,7 @@
                     const loadPromise = new Promise((resolve, reject) => {
                         if (objData.objectType === 'vrm') {
                             // VRM読み込み
-                            const loader = new GLTFLoader();
+                            const loader = createGLTFLoader();
                             loader.register(parser => new VRMLoaderPlugin(parser));
                             loader.load(URL.createObjectURL(f), (g) => {
                                 const vrm = g.userData.vrm;
@@ -3094,7 +3101,7 @@
                             }, undefined, reject);
                         } else {
                             // GLB読み込み
-                            new GLTFLoader().load(URL.createObjectURL(f), (g) => {
+                            createGLTFLoader().load(URL.createObjectURL(f), (g) => {
                                 const m = g.scene;
                                 const b = new THREE.Box3().setFromObject(m);
                                 const s = 4.0 / Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z);
