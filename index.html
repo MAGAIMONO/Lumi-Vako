@@ -1919,24 +1919,29 @@
         // --- Wall/Floor Custom Texture Logic ---
         const wallData = { back: { img: null, x: 0, y: 0, s: 1, pattern: 'color', c1: '#B4B4B4', c2: '#B4B4B4', glow: 0 }, side: { img: null, x: 0, y: 0, s: 1, pattern: 'color', c1: '#C8C8C8', c2: '#C8C8C8', glow: 0 } };
         const floorData = { img: null, x: 0, y: 0, s: 4, pattern: 'wood', c1: '#8b5a2b', c2: '#5c3a1e', glow: 0 };
-        const customCanvas = document.createElement('canvas');
-        customCanvas.width = 3072; customCanvas.height = 2048;
-        const customCtx = customCanvas.getContext('2d');
+        const customCanvases = {
+            back: document.createElement('canvas'),
+            side: document.createElement('canvas'),
+            floor: document.createElement('canvas')
+        };
 
-        function drawCustomTexture(data, c1, isFloor = false) {
+        function drawCustomTexture(canvasKey, data, c1, isFloor = false) {
+            const canvas = customCanvases[canvasKey];
             const w = isFloor ? 2048 : 3072;
             const h = 2048;
-            customCanvas.width = w;
-            customCtx.fillStyle = c1; customCtx.fillRect(0, 0, w, h);
+            if (canvas.width !== w) canvas.width = w;
+            if (canvas.height !== h) canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = c1; ctx.fillRect(0, 0, w, h);
             if (data.img) {
                 const img = data.img; const aspectImg = img.width / img.height;
                 let drawH = h * data.s / (isFloor ? 4 : 1);
                 let drawW = drawH * aspectImg;
                 const cx = w / 2; const cy = h / 2;
                 const offX = data.x * 100; const offY = -data.y * 100;
-                customCtx.drawImage(img, cx - drawW / 2 + offX, cy - drawH / 2 + offY, drawW, drawH);
+                ctx.drawImage(img, cx - drawW / 2 + offX, cy - drawH / 2 + offY, drawW, drawH);
             }
-            const tex = new THREE.CanvasTexture(customCanvas);
+            const tex = new THREE.CanvasTexture(canvas);
             tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
             if (isFloor) {
                 tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -1945,11 +1950,11 @@
         }
 
         function drawCustomWall(targetName, c1) {
-            return drawCustomTexture(wallData[targetName], c1, false);
+            return drawCustomTexture(targetName, wallData[targetName], c1, false);
         }
 
         function drawCustomFloor(c1) {
-            return drawCustomTexture(floorData, c1, true);
+            return drawCustomTexture('floor', floorData, c1, true);
         }
 
         document.getElementById('wall-pattern').addEventListener('change', (e) => {
@@ -2027,6 +2032,7 @@
 
         // --- Updates ---
         function updateMaterial(mesh, type, pattern, c1, c2, glow, targetName = null) {
+            const prevMap = mesh.material.map;
             if (pattern === 'custom') {
                 if (type === 'wall' && targetName) {
                     mesh.material.map = drawCustomWall(targetName, c1);
@@ -2042,6 +2048,9 @@
                 mesh.material.map.center.set(0, 0);
                 mesh.material.map.repeat.set(type === 'floor' ? 4 : 2, type === 'floor' ? 4 : 2);
                 mesh.material.color.set(0xffffff);
+            }
+            if (prevMap && prevMap !== mesh.material.map) {
+                prevMap.dispose();
             }
             const glowVal = parseFloat(glow);
             if (glowVal > 0) {
